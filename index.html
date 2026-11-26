@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz App — Aryan</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #f1f5f9; min-height: 100vh; padding: 24px 16px; }
+  .wrap { max-width: 640px; margin: 0 auto; }
+  h1 { font-size: 2rem; text-align: center; }
+  h1 span { color: #a78bfa; }
+  .sub { text-align: center; color: #94a3b8; margin: 6px 0 24px; }
+  .box { background: #1e293b; border-radius: 16px; padding: 24px; }
+  .meta { display: flex; justify-content: space-between; color: #94a3b8; font-size: 0.9rem; margin-bottom: 10px; }
+  .bar { height: 8px; background: #334155; border-radius: 999px; overflow: hidden; margin-bottom: 20px; }
+  .bar i { display: block; height: 100%; background: #8b5cf6; width: 0%; transition: width 0.3s; }
+  .q { font-size: 1.25rem; font-weight: 700; margin-bottom: 18px; line-height: 1.4; }
+  .opt { display: block; width: 100%; text-align: left; padding: 13px 16px; margin-bottom: 10px; border-radius: 12px; border: 1px solid #334155; background: #0f172a; color: #f1f5f9; font-size: 1rem; cursor: pointer; }
+  .opt:hover:not(:disabled) { border-color: #8b5cf6; }
+  .opt:disabled { cursor: default; opacity: 0.85; }
+  .opt.correct { background: #14532d; border-color: #22c55e; }
+  .opt.wrong { background: #7f1d1d; border-color: #ef4444; }
+  .feedback { min-height: 1.4em; margin: 6px 0 14px; font-weight: 600; }
+  .feedback.good { color: #4ade80; } .feedback.bad { color: #f87171; }
+  .btn { display: block; width: 100%; padding: 13px; border: none; border-radius: 12px; background: #7c3aed; color: #fff; font-size: 1rem; font-weight: 700; cursor: pointer; }
+  .btn:hover { background: #6d28d9; }
+  .btn.hidden { display: none; }
+  .result { text-align: center; }
+  .result .big { font-size: 3rem; margin: 10px 0; }
+  .result p { color: #94a3b8; margin-bottom: 8px; line-height: 1.5; }
+  .result .score { font-size: 1.5rem; font-weight: 800; color: #f1f5f9; }
+  .best { margin-top: 14px; font-size: 0.9rem; color: #fbbf24; }
+  .foot { text-align: center; color: #475569; font-size: 0.85rem; margin-top: 24px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🧠 <span>Quiz</span> App</h1>
+  <p class="sub">10 sawal — Computer, Science aur General Knowledge</p>
+  <div class="box" id="box"></div>
+  <p class="foot">Best score browser me save hota hai — dobara khelo, record todo!</p>
+</div>
+<script>
+(function () {
+  var QUESTIONS = [
+    { q: "HTML ka full form kya hai?", opts: ["HyperText Markup Language", "HighText Machine Language", "Hyperlink Text Mode Language", "Home Tool Markup Language"], a: 0 },
+    { q: "Python me list banane ke liye kaunsa bracket use hota hai?", opts: ["( )", "{ }", "[ ]", "< >"], a: 2 },
+    { q: "Computer ka 'brain' kise kehte hain?", opts: ["RAM", "Hard Disk", "CPU", "Monitor"], a: 2 },
+    { q: "AI ka full form kya hai?", opts: ["Artificial Intelligence", "Automatic Internet", "Advanced Information", "Artificial Internet"], a: 0 },
+    { q: "Bharat ki rajdhani kaunsi hai?", opts: ["Mumbai", "New Delhi", "Kolkata", "Chennai"], a: 1 },
+    { q: "1 KB me kitne bytes hote hain?", opts: ["100", "1000", "1024", "512"], a: 2 },
+    { q: "CSS kis kaam aati hai?", opts: ["Database chalane", "Website ko style dene", "Server banane", "Virus hatane"], a: 1 },
+    { q: "Suraj ke sabse nazdeek grah kaunsa hai?", opts: ["Shukra (Venus)", "Budh (Mercury)", "Mangal (Mars)", "Brihaspati (Jupiter)"], a: 1 },
+    { q: "JavaScript kahan chalti hai?", opts: ["Sirf server par", "Browser aur server dono par", "Sirf mobile par", "Kahin nahi"], a: 1 },
+    { q: "Binary number system me kitne digits hote hain?", opts: ["2 (0 aur 1)", "8", "10", "16"], a: 0 }
+  ];
+  var BEST_KEY = "quiz-app-best-v1";
+  var box = document.getElementById("box");
+  var idx = 0, score = 0, answered = false;
+  function best() { try { return +localStorage.getItem(BEST_KEY) || 0; } catch (e) { return 0; } }
+  function saveBest(s) { try { if (s > best()) localStorage.setItem(BEST_KEY, String(s)); } catch (e) {} }
+  function renderQ() {
+    answered = false;
+    var q = QUESTIONS[idx];
+    box.innerHTML =
+      '<div class="meta"><span>Question ' + (idx + 1) + ' / ' + QUESTIONS.length + '</span><span>Score: ' + score + '</span></div>' +
+      '<div class="bar"><i style="width:' + (idx / QUESTIONS.length * 100) + '%"></i></div>' +
+      '<div class="q">' + q.q + '</div>' +
+      q.opts.map(function (o, i) { return '<button class="opt" data-i="' + i + '">' + o + '</button>'; }).join("") +
+      '<div class="feedback" id="fb"></div>' +
+      '<button class="btn hidden" id="nextBtn">' + (idx === QUESTIONS.length - 1 ? "Result Dekho 🏆" : "Next Question →") + '</button>';
+    box.querySelectorAll(".opt").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (answered) return;
+        answered = true;
+        var picked = +b.getAttribute("data-i");
+        var fb = document.getElementById("fb");
+        box.querySelectorAll(".opt").forEach(function (x) { x.disabled = true; });
+        box.querySelectorAll(".opt")[q.a].classList.add("correct");
+        if (picked === q.a) { score++; fb.textContent = "✅ Sahi jawab!"; fb.className = "feedback good"; }
+        else { b.classList.add("wrong"); fb.textContent = "❌ Galat — sahi jawab: " + q.opts[q.a]; fb.className = "feedback bad"; }
+        document.querySelector(".meta span:last-child").textContent = "Score: " + score;
+        document.getElementById("nextBtn").classList.remove("hidden");
+      });
+    });
+    document.getElementById("nextBtn").addEventListener("click", function () {
+      idx++;
+      if (idx < QUESTIONS.length) renderQ(); else renderResult();
+    });
+  }
+  function renderResult() {
+    saveBest(score);
+    var msg = score === 10 ? "🎉 Perfect! 10/10 — kamaal!" : score >= 7 ? "👏 Bahut badhiya! Bas thoda aur." : score >= 4 ? "👍 Theek hai — dobara try karo, score badhega!" : "💪 Koi baat nahi — dobara khelo, seekh ke aao!";
+    box.innerHTML = '<div class="result"><div class="big">🏆</div><p class="score">' + score + ' / ' + QUESTIONS.length + '</p><p>' + msg + '</p><p class="best">⭐ Best Score: ' + best() + ' / ' + QUESTIONS.length + '</p><button class="btn" id="againBtn" style="margin-top:18px">Dobara Khelo ↻</button></div>';
+    document.getElementById("againBtn").addEventListener("click", function () { idx = 0; score = 0; renderQ(); });
+  }
+  renderQ();
+})();
+</script>
+</body>
+</html>
